@@ -1,0 +1,22 @@
+[
+  {
+    "date": "2025-03-09",
+    "title": "QLoRA Weight Dequantizing in Triton",
+    "url": "/posts/qlora_dequantize/"
+  },
+  {
+    "date": "2024-10-01",
+    "title": "Packing Data for efficient Training and Inference",
+    "url": "/posts/packing/"
+  },
+  {
+    "date": "2024-06-14",
+    "title": "Tensor Parallelism",
+    "url": "/posts/numpitron_tensor_parallel/"
+  },
+  {
+    "date": "2024-01-25",
+    "title": "Collective Communications Reference",
+    "url": "/posts/collective_communications/"
+  }
+]
