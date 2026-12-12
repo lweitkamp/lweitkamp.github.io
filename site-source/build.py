@@ -34,6 +34,6 @@ def render(path, title, heading, subtitle, template, items):
     path.write_text(page, encoding="utf-8")
 
 render(root / "index.html", "Laurens Weitkamp", "LAURENS WEITKAMP",
-       "<p>Research Engineer<br>The Netherlands</p>", "home.html", notes[:3])
+       "<p>Research, Engineering &amp; Other Notes</p>", "home.html", notes[:3])
 render(root / "archive/index.html", "Archive — Laurens Weitkamp", "ARCHIVE",
        "<p>Laurens Weitkamp</p>", "archive.html", notes)
