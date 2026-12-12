@@ -9,7 +9,11 @@ The homepage and archive are standalone HTML, generated with Python's standard l
 3. Run `python3 site-source/build.py` from the repository root.
 4. Commit the article, manifest, and generated indexes. The home page always contains the latest three notes; the archive contains every listed note.
 
-Only the four articles linked by the previous homepage are listed. Other historical article URLs are retained but are not newly promoted. The existing published article HTML and its dependencies are untouched, so technical figures, equations, and links keep working. They can be migrated independently to lightweight static HTML/MathML.
+Only the four articles linked by the previous homepage are listed. Other historical article URLs are retained but are not newly promoted. All nine existing article pages have been migrated to static HTML using a shared stylesheet. Article bodies, images, section IDs, code and margin notes are retained. The five pages containing TeX load a pinned MathJax script only on those pages; the other four have no JavaScript. No Quarto runtime is required. Historical Quarto classes inside article bodies are retained only where needed as CSS hooks.
+
+## Articles
+
+Use `site-source/article.html` as the page template and `/assets/article.css` as the shared stylesheet. Place a `<div class="sidenotes" role="note">` with numbered paragraphs immediately after the paragraph that references it; give notes `id="fn1"` etc. and link references to those IDs. On screens up to 940px, sidenotes appear inline in reading order. Wrap wide tables in `.table-scroll`; code blocks scroll horizontally. Use native HTML and MathML for new content where possible. Existing TeX is rendered by MathJax only on pages that need it.
 
 ## Typography
 
