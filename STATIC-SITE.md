@@ -13,7 +13,7 @@ Only the four articles linked by the previous homepage are listed. Other histori
 
 ## Typography
 
-The heading stack uses locally installed Rak Dudok (Richard Keijzer) with a system fallback. The font has not been redistributed because its public web-hosting licence could not be verified. Once permission is established, add a self-hosted WOFF2 source to the @font-face declaration in `site-source/index.css` and regenerate. Prefer a small subset and `font-display: swap`.
+Headings use Raad Display, a custom font drawn from geometric primitives after looking at historical Dudok lettering. The provided font was converted to a 3,248-byte WOFF2 subset covering uppercase Latin, digits and basic punctuation. It is self-hosted with font-display: swap; unsupported characters use the system fallback. The original source credits https://fontenwerkplaats.blogspot.com/2014/11/font-dudok-hilversum.html as visual inspiration. No third-party font files are included.
 
 ## Deployment
 
