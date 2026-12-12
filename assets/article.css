@@ -26,7 +26,19 @@ figure{margin:1.5em 0}figure img{display:block;margin:0 auto}img,svg,video{max-w
 code,pre{font-family:ui-monospace,SFMono-Regular,Consolas,"Liberation Mono",monospace;font-size:.86em}
 code{background:#f4f4f4;padding:.1em .23em;border-radius:2px}pre{background:#f7f7f7;border:1px solid #e3e3e3;padding:12px;line-height:1.55;overflow-x:auto;max-width:100%;tab-size:4;margin:1em 0}
 pre code{font-size:inherit;background:none;padding:0;border-radius:0;white-space:pre;overflow-wrap:normal}
-pre code>span:target{background:#e5edfc}pre code .co,.sourceCode .do,.sourceCode .an{color:#68786c}.sourceCode .kw,.sourceCode .cf,.sourceCode .dt{color:#74429c}.sourceCode .st,.sourceCode .ch,.sourceCode .ss{color:#286b44}.sourceCode .dv,.sourceCode .bn,.sourceCode .fl{color:#965020}.sourceCode .bu,.sourceCode .fu{color:#2456a6}.sourceCode .op{color:#555}
+/* Static, light editor-inspired syntax palette. */
+pre{background:#f6f8fa;border-color:#d8dee4;color:#24292f;font-size:13px;line-height:1.65;padding:16px}
+pre code>span:target{background:#dce9ff}
+.sourceCode :is(.co,.do,.an,.cv,.in){color:#576c60;font-style:italic}
+.sourceCode :is(.kw,.cf,.im,.pp,.op){color:#b31d5b}
+.sourceCode :is(.dt,.bu,.syn-type){color:#005a9c}
+.sourceCode :is(.st,.ch,.ss,.vs,.sc){color:#087044}
+.sourceCode :is(.dv,.bn,.fl,.cn,.syn-const,.syn-lit){color:#005cc5}
+.sourceCode :is(.at,.fu,.ex,.syn-call){color:#6f42c1}
+.sourceCode :is(.va,.syn-name){color:#24292f}
+.sourceCode :is(.syn-ns,.syn-attr){color:#006d77}
+.sourceCode :is(.al,.er,.wa){color:#b31d28}
+.sourceCode .ot{color:#825000}
 .code-annotation-anchor{display:inline-block;font-size:.85em;min-width:1.4em;text-align:center;border:1px solid #a6b8d5;margin-right:.5em;line-height:1.2;text-decoration:none}
 .code-annotation-container-grid{display:grid;grid-template-columns:1.7em minmax(0,1fr);gap:5px 8px;font-size:13px;color:#555;margin:0 0 1.4em}
 .code-annotation-container-grid dt{font-weight:600}.code-annotation-container-grid dd{margin:0}.code-annotation-gutter,.code-annotation-gutter-bg{display:none}

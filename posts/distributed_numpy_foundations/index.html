@@ -57,9 +57,9 @@
 <p>I’m trying to keep it somewhat conformed to how PyTorch does it, so whenever possible the operation is in-place (or in-place-ish).</p>
 <section id="broadcasting" class="level3" data-number="3.1">
 <h3 data-number="3.1" class="anchored" data-anchor-id="broadcasting"><span class="header-section-number">3.1</span> Broadcasting</h3>
-<div class="sourceCode" id="cb1"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> broadcast(</span>
-<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a>    tensor: np.ndarray,</span>
-<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a>    src: <span class="bu">int</span> <span class="op">=</span> <span class="dv">0</span>,</span>
+<div class="sourceCode" id="cb1"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> <span class="syn-call">broadcast</span>(</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a>    <span class="syn-name">tensor</span>: <span class="syn-ns">np</span>.<span class="syn-attr">ndarray</span>,</span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a>    <span class="syn-name">src</span>: <span class="bu">int</span> <span class="op">=</span> <span class="dv">0</span>,</span>
 <span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a>) <span class="op">-&gt;</span> <span class="va">None</span>:</span>
 <span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a>    <span class="co">"""Broadcast tensor to all processes.</span></span>
 <span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a></span>
@@ -67,16 +67,16 @@
 <span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a><span class="co">        tensor (np.ndarray): NumPy array.</span></span>
 <span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a><span class="co">        src (int): Source rank from which to broadcast.</span></span>
 <span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a><span class="co">    """</span></span>
-<span id="cb1-11"><a href="#cb1-11" aria-hidden="true" tabindex="-1"></a>    np.copyto(tensor, MPI_COMM.bcast(tensor, root<span class="op">=</span>src))</span></code></pre></div>
+<span id="cb1-11"><a href="#cb1-11" aria-hidden="true" tabindex="-1"></a>    <span class="syn-ns">np</span>.<span class="syn-call">copyto</span>(<span class="syn-name">tensor</span>, <span class="syn-const">MPI_COMM</span>.<span class="syn-call">bcast</span>(<span class="syn-name">tensor</span>, <span class="syn-name">root</span><span class="op">=</span><span class="syn-name">src</span>))</span></code></pre></div>
 <p>The fact that we broadcast a contiguous stream of bytes from one device (root) to all others makes it such that we don’t really need to be careful here.</p>
 </section>
 <section id="reductions" class="level3" data-number="3.2">
 <h3 data-number="3.2" class="anchored" data-anchor-id="reductions"><span class="header-section-number">3.2</span> Reductions</h3>
 <p>Now we are cooking. Reductions come in several forms and require a reduction op. In basically 99% of cases it will be <code>MPI.SUM</code>, and for some you might need <code>MPI.MAX</code> (think of the max trick for a distributed Softmax). First up is the simple <code>reduce</code>. We reduce to a certain destination process, typically root. If root is handling the function we can use <a href="https://www.open-mpi.org/doc/v4.1/man3/MPI_Reduce.3.php#sect8"><code>MPI.IN_PLACE</code></a> to designate the root tensor also as receiving buffer:</p>
 <div class="sourceCode" id="cb2"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> <span class="bu">reduce</span>(</span>
-<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a>    tensor: np.ndarray,</span>
-<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>    dst: <span class="bu">int</span> <span class="op">=</span> <span class="dv">0</span>,</span>
-<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a>    op: MPI.Op <span class="op">=</span> MPI.SUM,</span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a>    <span class="syn-name">tensor</span>: <span class="syn-ns">np</span>.<span class="syn-attr">ndarray</span>,</span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>    <span class="syn-name">dst</span>: <span class="bu">int</span> <span class="op">=</span> <span class="dv">0</span>,</span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a>    <span class="syn-name">op</span>: <span class="syn-const">MPI</span>.<span class="syn-attr">Op</span> <span class="op">=</span> <span class="syn-const">MPI</span>.<span class="syn-const">SUM</span>,</span>
 <span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a>) <span class="op">-&gt;</span> <span class="va">None</span>:</span>
 <span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a>    <span class="co">"""Reduce tensor across all processes and broadcast the result</span></span>
 <span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a><span class="co">    back to a single process.</span></span>
@@ -86,14 +86,14 @@
 <span id="cb2-11"><a href="#cb2-11" aria-hidden="true" tabindex="-1"></a><span class="co">        dst (int): Rank on which we gather the reduction.</span></span>
 <span id="cb2-12"><a href="#cb2-12" aria-hidden="true" tabindex="-1"></a><span class="co">        op (MPI.Op): Operation to reduce the tensor.</span></span>
 <span id="cb2-13"><a href="#cb2-13" aria-hidden="true" tabindex="-1"></a><span class="co">    """</span></span>
-<span id="cb2-14"><a href="#cb2-14" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> npdist.rank() <span class="op">==</span> dst:</span>
-<span id="cb2-15"><a href="#cb2-15" aria-hidden="true" tabindex="-1"></a>        MPI_COMM.Reduce(MPI.IN_PLACE, tensor, op<span class="op">=</span>op, root<span class="op">=</span>dst)</span>
+<span id="cb2-14"><a href="#cb2-14" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> <span class="syn-ns">npdist</span>.<span class="syn-call">rank</span>() <span class="op">==</span> <span class="syn-name">dst</span>:</span>
+<span id="cb2-15"><a href="#cb2-15" aria-hidden="true" tabindex="-1"></a>        <span class="syn-const">MPI_COMM</span>.<span class="syn-call">Reduce</span>(<span class="syn-const">MPI</span>.<span class="syn-const">IN_PLACE</span>, <span class="syn-name">tensor</span>, <span class="syn-name">op</span><span class="op">=</span><span class="syn-name">op</span>, <span class="syn-name">root</span><span class="op">=</span><span class="syn-name">dst</span>)</span>
 <span id="cb2-16"><a href="#cb2-16" aria-hidden="true" tabindex="-1"></a>    <span class="cf">else</span>:</span>
-<span id="cb2-17"><a href="#cb2-17" aria-hidden="true" tabindex="-1"></a>        MPI_COMM.Reduce(tensor, <span class="va">None</span>, op<span class="op">=</span>op, root<span class="op">=</span>dst)</span></code></pre></div>
+<span id="cb2-17"><a href="#cb2-17" aria-hidden="true" tabindex="-1"></a>        <span class="syn-const">MPI_COMM</span>.<span class="syn-call">Reduce</span>(<span class="syn-name">tensor</span>, <span class="va">None</span>, <span class="syn-name">op</span><span class="op">=</span><span class="syn-name">op</span>, <span class="syn-name">root</span><span class="op">=</span><span class="syn-name">dst</span>)</span></code></pre></div>
 <p>All-reduce is even easier, since in that case we can set every process’ receiving buffer as <code>MPI.IN_PLACE</code>:</p>
-<div class="sourceCode" id="cb3"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> all_reduce(</span>
-<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a>    tensor: np.ndarray,</span>
-<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a>    op: MPI.Op <span class="op">=</span> MPI.SUM,</span>
+<div class="sourceCode" id="cb3"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> <span class="syn-call">all_reduce</span>(</span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a>    <span class="syn-name">tensor</span>: <span class="syn-ns">np</span>.<span class="syn-attr">ndarray</span>,</span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a>    <span class="syn-name">op</span>: <span class="syn-const">MPI</span>.<span class="syn-attr">Op</span> <span class="op">=</span> <span class="syn-const">MPI</span>.<span class="syn-const">SUM</span>,</span>
 <span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a>) <span class="op">-&gt;</span> <span class="va">None</span>:</span>
 <span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a>    <span class="co">"""Reduce tensor across all processes and broadcast the result</span></span>
 <span id="cb3-6"><a href="#cb3-6" aria-hidden="true" tabindex="-1"></a><span class="co">    back to all processes.</span></span>
@@ -102,17 +102,17 @@
 <span id="cb3-9"><a href="#cb3-9" aria-hidden="true" tabindex="-1"></a><span class="co">        tensor (np.ndarray): NumPy array.</span></span>
 <span id="cb3-10"><a href="#cb3-10" aria-hidden="true" tabindex="-1"></a><span class="co">        op (MPI.Op): Operation to reduce the tensor.</span></span>
 <span id="cb3-11"><a href="#cb3-11" aria-hidden="true" tabindex="-1"></a><span class="co">    """</span></span>
-<span id="cb3-12"><a href="#cb3-12" aria-hidden="true" tabindex="-1"></a>    MPI_COMM.Allreduce(MPI.IN_PLACE, tensor, op<span class="op">=</span>op)</span></code></pre></div>
+<span id="cb3-12"><a href="#cb3-12" aria-hidden="true" tabindex="-1"></a>    <span class="syn-const">MPI_COMM</span>.<span class="syn-call">Allreduce</span>(<span class="syn-const">MPI</span>.<span class="syn-const">IN_PLACE</span>, <span class="syn-name">tensor</span>, <span class="syn-name">op</span><span class="op">=</span><span class="syn-name">op</span>)</span></code></pre></div>
 <p>Practically speaking, we will only use all-reduce, but we will need it a lot. For example, tensor-parallel requires the split results after the MLP and attention layer to be all-reduced in the forward pass and the gradients need to be all-reduced in the backward pass.</p>
 </section>
 <section id="scatter" class="level3" data-number="3.3">
 <h3 data-number="3.3" class="anchored" data-anchor-id="scatter"><span class="header-section-number">3.3</span> Scatter</h3>
 <p>I’m mainly adding scatter as a way to start with a single model weight and split that along several processes. In that sense, we take a source tensor, split it along an axis and send it to the destination tensor - each process will have each own destination tensor. Here we need to know the world size and we request it with the <code>world_size()</code> function:</p>
-<div class="sourceCode" id="cb4"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> scatter(</span>
-<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a>    source_tensor: np.ndarray,</span>
-<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a>    destination_tensor: np.ndarray,</span>
-<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a>    axis: <span class="bu">int</span>,</span>
-<span id="cb4-5"><a href="#cb4-5" aria-hidden="true" tabindex="-1"></a>    src: <span class="bu">int</span> <span class="op">=</span> <span class="dv">0</span>,</span>
+<div class="sourceCode" id="cb4"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> <span class="syn-call">scatter</span>(</span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a>    <span class="syn-name">source_tensor</span>: <span class="syn-ns">np</span>.<span class="syn-attr">ndarray</span>,</span>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a>    <span class="syn-name">destination_tensor</span>: <span class="syn-ns">np</span>.<span class="syn-attr">ndarray</span>,</span>
+<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a>    <span class="syn-name">axis</span>: <span class="bu">int</span>,</span>
+<span id="cb4-5"><a href="#cb4-5" aria-hidden="true" tabindex="-1"></a>    <span class="syn-name">src</span>: <span class="bu">int</span> <span class="op">=</span> <span class="dv">0</span>,</span>
 <span id="cb4-6"><a href="#cb4-6" aria-hidden="true" tabindex="-1"></a>) <span class="op">-&gt;</span> <span class="va">None</span>:</span>
 <span id="cb4-7"><a href="#cb4-7" aria-hidden="true" tabindex="-1"></a>    <span class="co">"""We scatter the source tensor along an axis and the scattered result</span></span>
 <span id="cb4-8"><a href="#cb4-8" aria-hidden="true" tabindex="-1"></a><span class="co">    will be collected in the destination tensor for each process.</span></span>
@@ -123,9 +123,9 @@
 <span id="cb4-13"><a href="#cb4-13" aria-hidden="true" tabindex="-1"></a><span class="co">        axis (int): axis to split source_tensor and scatter the results with.</span></span>
 <span id="cb4-14"><a href="#cb4-14" aria-hidden="true" tabindex="-1"></a><span class="co">        src (int): Rank from which we scatter the tensor.</span></span>
 <span id="cb4-15"><a href="#cb4-15" aria-hidden="true" tabindex="-1"></a><span class="co">    """</span></span>
-<span id="cb4-16"><a href="#cb4-16" aria-hidden="true" tabindex="-1"></a>    scatter_list <span class="op">=</span> np.split(source_tensor, world_size(), axis<span class="op">=</span>axis)</span>
-<span id="cb4-17"><a href="#cb4-17" aria-hidden="true" tabindex="-1"></a>    scatter_list <span class="op">=</span> np.concatenate([np.ravel(x) <span class="cf">for</span> x <span class="kw">in</span> scatter_list])</span>
-<span id="cb4-18"><a href="#cb4-18" aria-hidden="true" tabindex="-1"></a>    MPI_COMM.Scatterv(scatter_list, destination_tensor, root<span class="op">=</span>src)</span></code></pre></div>
+<span id="cb4-16"><a href="#cb4-16" aria-hidden="true" tabindex="-1"></a>    <span class="syn-name">scatter_list</span> <span class="op">=</span> <span class="syn-ns">np</span>.<span class="syn-call">split</span>(<span class="syn-name">source_tensor</span>, <span class="syn-call">world_size</span>(), <span class="syn-name">axis</span><span class="op">=</span><span class="syn-name">axis</span>)</span>
+<span id="cb4-17"><a href="#cb4-17" aria-hidden="true" tabindex="-1"></a>    <span class="syn-name">scatter_list</span> <span class="op">=</span> <span class="syn-ns">np</span>.<span class="syn-call">concatenate</span>([<span class="syn-ns">np</span>.<span class="syn-call">ravel</span>(<span class="syn-name">x</span>) <span class="cf">for</span> <span class="syn-name">x</span> <span class="kw">in</span> <span class="syn-name">scatter_list</span>])</span>
+<span id="cb4-18"><a href="#cb4-18" aria-hidden="true" tabindex="-1"></a>    <span class="syn-const">MPI_COMM</span>.<span class="syn-call">Scatterv</span>(<span class="syn-name">scatter_list</span>, <span class="syn-name">destination_tensor</span>, <span class="syn-name">root</span><span class="op">=</span><span class="syn-name">src</span>)</span></code></pre></div>
 <p>There is an interesting operation going on here which is <code>ravel</code>. This ensures that however we split the axis, we send a <strong>contiguous</strong> block of data to each process. Scattering is also relatively easy. The counterpart to it, gathering, is not.</p>
 </section>
 <section id="all-gather" class="level3 page-columns page-full" data-number="3.4">
@@ -139,10 +139,10 @@
 </div>
 <p>The solution that I found for this is rather ugly and involves splitting the gathered results and reshaping appropriately, but it does work<a href="#fn6" class="footnote-ref" id="fnref6" role="doc-noteref"><sup>6</sup></a>.</p>
 <div class="sidenotes" role="note"><p><sup id="fn6"><a href="#fnref6" aria-label="Back to reference 6">6</a></sup>&nbsp;If you know there is a better way of dealing with this, please reach out!</p></div><p>What is all-gather typically used for? It’s used <em>at least</em> in Megatron-LM and Deepspeed style sequence parallelism.</p>
-<div class="sourceCode" id="cb5"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> all_gather(</span>
-<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a>    source_tensor: np.ndarray,</span>
-<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a>    destination_tensor: np.ndarray,</span>
-<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a>    axis: <span class="bu">int</span> <span class="op">=</span> <span class="op">-</span><span class="dv">1</span>,</span>
+<div class="sourceCode" id="cb5"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> <span class="syn-call">all_gather</span>(</span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a>    <span class="syn-name">source_tensor</span>: <span class="syn-ns">np</span>.<span class="syn-attr">ndarray</span>,</span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a>    <span class="syn-name">destination_tensor</span>: <span class="syn-ns">np</span>.<span class="syn-attr">ndarray</span>,</span>
+<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a>    <span class="syn-name">axis</span>: <span class="bu">int</span> <span class="op">=</span> <span class="op">-</span><span class="dv">1</span>,</span>
 <span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a>) <span class="op">-&gt;</span> <span class="va">None</span>:</span>
 <span id="cb5-6"><a href="#cb5-6" aria-hidden="true" tabindex="-1"></a>    <span class="co">"""Gather source tensors from each process and collect it in the</span></span>
 <span id="cb5-7"><a href="#cb5-7" aria-hidden="true" tabindex="-1"></a><span class="co">    destination tensor.</span></span>
@@ -156,22 +156,22 @@
 <span id="cb5-15"><a href="#cb5-15" aria-hidden="true" tabindex="-1"></a><span class="co">        destination_tensor (np.ndarray): Tensor to gather the results.</span></span>
 <span id="cb5-16"><a href="#cb5-16" aria-hidden="true" tabindex="-1"></a><span class="co">        axis (int): The axis on which the tensor needs to be concatenated.</span></span>
 <span id="cb5-17"><a href="#cb5-17" aria-hidden="true" tabindex="-1"></a><span class="co">    """</span></span>
-<span id="cb5-18"><a href="#cb5-18" aria-hidden="true" tabindex="-1"></a>    receiving_buffer <span class="op">=</span> np.empty(np.prod(destination_tensor.shape))</span>
-<span id="cb5-19"><a href="#cb5-19" aria-hidden="true" tabindex="-1"></a>    MPI_COMM.Allgather(source_tensor, receiving_buffer)</span>
-<span id="cb5-20"><a href="#cb5-20" aria-hidden="true" tabindex="-1"></a>    receiving_buffer <span class="op">=</span> np.split(receiving_buffer, world_size(), axis)</span>
-<span id="cb5-21"><a href="#cb5-21" aria-hidden="true" tabindex="-1"></a>    receiving_buffer <span class="op">=</span> np.concatenate(</span>
-<span id="cb5-22"><a href="#cb5-22" aria-hidden="true" tabindex="-1"></a>        [x.reshape(source_tensor.shape) <span class="cf">for</span> x <span class="kw">in</span> receiving_buffer],</span>
-<span id="cb5-23"><a href="#cb5-23" aria-hidden="true" tabindex="-1"></a>        axis<span class="op">=-</span><span class="dv">1</span>,</span>
+<span id="cb5-18"><a href="#cb5-18" aria-hidden="true" tabindex="-1"></a>    <span class="syn-name">receiving_buffer</span> <span class="op">=</span> <span class="syn-ns">np</span>.<span class="syn-call">empty</span>(<span class="syn-ns">np</span>.<span class="syn-call">prod</span>(<span class="syn-ns">destination_tensor</span>.<span class="syn-attr">shape</span>))</span>
+<span id="cb5-19"><a href="#cb5-19" aria-hidden="true" tabindex="-1"></a>    <span class="syn-const">MPI_COMM</span>.<span class="syn-call">Allgather</span>(<span class="syn-name">source_tensor</span>, <span class="syn-name">receiving_buffer</span>)</span>
+<span id="cb5-20"><a href="#cb5-20" aria-hidden="true" tabindex="-1"></a>    <span class="syn-name">receiving_buffer</span> <span class="op">=</span> <span class="syn-ns">np</span>.<span class="syn-call">split</span>(<span class="syn-name">receiving_buffer</span>, <span class="syn-call">world_size</span>(), <span class="syn-name">axis</span>)</span>
+<span id="cb5-21"><a href="#cb5-21" aria-hidden="true" tabindex="-1"></a>    <span class="syn-name">receiving_buffer</span> <span class="op">=</span> <span class="syn-ns">np</span>.<span class="syn-call">concatenate</span>(</span>
+<span id="cb5-22"><a href="#cb5-22" aria-hidden="true" tabindex="-1"></a>        [<span class="syn-ns">x</span>.<span class="syn-call">reshape</span>(<span class="syn-ns">source_tensor</span>.<span class="syn-attr">shape</span>) <span class="cf">for</span> <span class="syn-name">x</span> <span class="kw">in</span> <span class="syn-name">receiving_buffer</span>],</span>
+<span id="cb5-23"><a href="#cb5-23" aria-hidden="true" tabindex="-1"></a>        <span class="syn-name">axis</span><span class="op">=-</span><span class="dv">1</span>,</span>
 <span id="cb5-24"><a href="#cb5-24" aria-hidden="true" tabindex="-1"></a>    )</span>
-<span id="cb5-25"><a href="#cb5-25" aria-hidden="true" tabindex="-1"></a>    np.copyto(destination_tensor, receiving_buffer)</span></code></pre></div>
+<span id="cb5-25"><a href="#cb5-25" aria-hidden="true" tabindex="-1"></a>    <span class="syn-ns">np</span>.<span class="syn-call">copyto</span>(<span class="syn-name">destination_tensor</span>, <span class="syn-name">receiving_buffer</span>)</span></code></pre></div>
 </section>
 <section id="reduce-scatter" class="level3" data-number="3.5">
 <h3 data-number="3.5" class="anchored" data-anchor-id="reduce-scatter"><span class="header-section-number">3.5</span> Reduce-Scatter</h3>
 <p>I ran into the same issue with contiguous data streams when trying to implement the reduce-scatter operation with NumPy arrays. I’m not sure how MPI does it underneath, but after a simple <code>timeit</code> benchmark with some reasonable shapes ~ <code>(256, 256)</code> the built-in <code>Reduce_scatter</code> <strong><em>is</em></strong> about 1.5x faster.</p>
-<div class="sourceCode" id="cb6"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> reduce_scatter(</span>
-<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a>    source_tensor: np.ndarray,</span>
-<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a>    destination_tensor: np.ndarray,</span>
-<span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a>    op: MPI.Op <span class="op">=</span> MPI.SUM,</span>
+<div class="sourceCode" id="cb6"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> <span class="syn-call">reduce_scatter</span>(</span>
+<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a>    <span class="syn-name">source_tensor</span>: <span class="syn-ns">np</span>.<span class="syn-attr">ndarray</span>,</span>
+<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a>    <span class="syn-name">destination_tensor</span>: <span class="syn-ns">np</span>.<span class="syn-attr">ndarray</span>,</span>
+<span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a>    <span class="syn-name">op</span>: <span class="syn-const">MPI</span>.<span class="syn-attr">Op</span> <span class="op">=</span> <span class="syn-const">MPI</span>.<span class="syn-const">SUM</span>,</span>
 <span id="cb6-5"><a href="#cb6-5" aria-hidden="true" tabindex="-1"></a>) <span class="op">-&gt;</span> <span class="va">None</span>:</span>
 <span id="cb6-6"><a href="#cb6-6" aria-hidden="true" tabindex="-1"></a>    <span class="co">"""Reduce source tensor to root process and scatter the reduction</span></span>
 <span id="cb6-7"><a href="#cb6-7" aria-hidden="true" tabindex="-1"></a><span class="co">    back to all processes.</span></span>
@@ -187,8 +187,8 @@
 <span id="cb6-17"><a href="#cb6-17" aria-hidden="true" tabindex="-1"></a><span class="co">    """</span></span>
 <span id="cb6-18"><a href="#cb6-18" aria-hidden="true" tabindex="-1"></a>    <span class="co"># Maybe soon:</span></span>
 <span id="cb6-19"><a href="#cb6-19" aria-hidden="true" tabindex="-1"></a>    <span class="co"># MPI_COMM.Reduce_scatter(source_tensor, destination_tensor, op=op)</span></span>
-<span id="cb6-20"><a href="#cb6-20" aria-hidden="true" tabindex="-1"></a>    <span class="bu">reduce</span>(source_tensor, dst<span class="op">=</span><span class="dv">0</span>, op<span class="op">=</span>op)</span>
-<span id="cb6-21"><a href="#cb6-21" aria-hidden="true" tabindex="-1"></a>    scatter(source_tensor, destination_tensor, axis<span class="op">=-</span><span class="dv">1</span>, src<span class="op">=</span><span class="dv">0</span>)</span></code></pre></div>
+<span id="cb6-20"><a href="#cb6-20" aria-hidden="true" tabindex="-1"></a>    <span class="bu">reduce</span>(<span class="syn-name">source_tensor</span>, <span class="syn-name">dst</span><span class="op">=</span><span class="dv">0</span>, <span class="syn-name">op</span><span class="op">=</span><span class="syn-name">op</span>)</span>
+<span id="cb6-21"><a href="#cb6-21" aria-hidden="true" tabindex="-1"></a>    <span class="syn-call">scatter</span>(<span class="syn-name">source_tensor</span>, <span class="syn-name">destination_tensor</span>, <span class="syn-name">axis</span><span class="op">=-</span><span class="dv">1</span>, <span class="syn-name">src</span><span class="op">=</span><span class="dv">0</span>)</span></code></pre></div>
 </section>
 </section>
 <section id="concluding" class="level2" data-number="4">
