@@ -493,7 +493,7 @@
 <span id="cb3-8"><a href="#cb3-8" aria-hidden="true" tabindex="-1"></a>  <span class="ex">-o</span> <span class="syn-name">v1_profile</span> </span>
 <span id="cb3-9"><a href="#cb3-9" aria-hidden="true" tabindex="-1"></a>  <span class="ex">python</span> <span class="syn-ns">profile_kernel_v1</span>.<span class="syn-attr">py</span></span></code></pre></div>
 </div><p><img loading="lazy" decoding="async" src="img/nsight_v1.png" class="img-fluid"></p>
-<p>The kernel suffers from high warp stall percentages (14.84% and 12.03%) at the final two <code>tl.store</code> operation. The other thing we notice is the “Global Excessive” metric at 50.00% for these store operations, both of which are <strong>indicating inefficient memory access patterns</strong>.</p>
+<p>The kernel suffers from high warp stall percentages (14.84% and 12.03%) at the final two <code>tl.store</code> operations. The other thing we notice is the “Global Excessive” metric at 50.00% for these store operations, both of which are <strong>indicating inefficient memory access patterns</strong>.</p>
 <p>Let’s think of some way to un-interleave the weights before storing in kernel V2.</p>
 </section>
 <section id="attempt-2-same-approach-but-tl.join-the-weights" class="level1">

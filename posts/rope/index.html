@@ -27,7 +27,7 @@
   </ul></details>
 <section id="a-simple-rotation" class="level1 page-columns page-full" data-number="1">
 <h2 data-number="1"><span class="header-section-number">1</span> A Simple Rotation</h2>
-<p>RoPE is a rotation of each token given its positional index <span class="math inline">\(m\)</span> multiplied by frequency <span class="math inline">\(\theta\)</span>. For the 2D case with vector <span class="math inline">\(x\)</span> at position <span class="math inline">\(m\)</span> the following rotation is performed: <span class="math display">\[
+<p>RoPE is a rotation of each token given its positional index <span class="math inline">\(m\)</span> multiplied by frequency <span class="math inline">\(\theta\)</span>. For the 2D case with vector <span class="math inline">\(x\)</span> at position <span class="math inline">\(m\)</span>, the following rotation is performed: <span class="math display">\[
 \text{RoPE}(x_m)
 = \left[ \begin{array}{cc} \cos m\theta &amp; -\sin m\theta  \\ \sin m\theta   &amp; \cos m\theta  \end{array} \right] \left[ \begin{array}{cc} x^1_m \\ x^2_m \end{array} \right]
 \]</span> We rotate both queries <span class="math inline">\(q_m\)</span> and keys <span class="math inline">\(k_n\)</span> in an attempt to add the relative distance between positions <span class="math inline">\(m\)</span> and <span class="math inline">\(n\)</span>.</p>

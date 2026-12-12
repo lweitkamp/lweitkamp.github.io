@@ -113,7 +113,7 @@
 </section>
 <section id="un-embedding-and-loss-calculation" class="level2 page-columns page-full">
 <h3 class="anchored" data-anchor-id="un-embedding-and-loss-calculation">Un-Embedding and Loss Calculation</h3>
-<p>Since Megatron-LM assumes tied-embeddings, we un-embed with the same sharded matrix as we embed, which means the output logits will be split into <span class="math inline">\(N_\text{TP}\)</span> chunks. There are no reductionss for the un-embedding layer in the forward pass, but you will need to <code>ALLREDUCE</code> the gradients at the end of the backward pass.</p>
+<p>Since Megatron-LM assumes tied-embeddings, we un-embed with the same sharded matrix as we embed, which means the output logits will be split into <span class="math inline">\(N_\text{TP}\)</span> chunks. There are no reductions for the un-embedding layer in the forward pass, but you will need to <code>ALLREDUCE</code> the gradients at the end of the backward pass.</p>
 <p>Unlike other layers, which only required a smart initialization upfront (dividing head dimensions, rows, or columns by the number of devices) and some all-reduce operations afterward, the loss calculation is more complex. After un-embedding, each token has a set of logit predictions of <span class="math inline">\(N_\text{vocab}\)</span> length.</p>
 <div class="quarto-figure quarto-figure-center">
 <figure class="figure">
@@ -304,7 +304,7 @@
 <figcaption><span class="math inline">\(N_\text{TP}=4\)</span>, <span class="math inline">\(N_\text{PP} = 2\)</span> and <span class="math inline">\(n_\text{DP}=2\)</span>. A global batch gets sharded across devices in data parallel mode, the first pipeline layer has half of the transformer weights and uses tensor parallel for fast communication, after which it sends the data to the second pipeline layer.</figcaption>
 </figure>
 </div>
-<p>That wraps it up for this post. I hope this post helped you understand tensor parallel and perhaps even 3D parallel a bit better. Please let me know what you think, you can contact me on <a href="https://x.com/laurensweitkamp">𝕏</a>. The next post will either discuss pipeline parallel in more depth or distributed sampling strategies, after implementing it in <a href="https://github.com/lweitkamp/numpitron">NuMPItron</a> ofcourse.</p>
+<p>That wraps it up for this post. I hope this post helped you understand tensor parallel and perhaps even 3D parallel a bit better. Please let me know what you think, you can contact me on <a href="https://x.com/laurensweitkamp">𝕏</a>. The next post will either discuss pipeline parallel in more depth or distributed sampling strategies, after implementing it in <a href="https://github.com/lweitkamp/numpitron">NuMPItron</a>, of course.</p>
 
 
 </section>
