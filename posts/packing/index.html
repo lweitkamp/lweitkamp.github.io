@@ -29,7 +29,7 @@
   </ul></li>
   </ul></details>
 <p>The context length of transformer models is rapidly increasing with each new generation of frontier models. For instance, Google’s latest Gemini 1.5 model can process up to 1 million tokens, equivalent to 1 hour of video or approximately 700,000 words. This increase is driven by advancements in hardware and the development of more efficient algorithms tailored to the specific demands of long-context training<a href="#fn1" class="footnote-ref" id="fnref1" role="doc-noteref"><sup>1</sup></a>.</p>
-<div class="sidenotes" role="note"><p><sup id="fn1"><a href="#fnref1" aria-label="Back to reference 1">1</a></sup>&nbsp;An orthogonal approach involves training with a short context but performing inference on a long context. Packing techniques can still be beneficial during inference.</p></div><p>Long contexts introduce several challenges: identifying data that inherently requires long contexts (such as books, podcasts, and videos) and efficiently handling smaller context data. Simply concatenating these documents and feeding them into an autoregressive transformer can lead to <em>cross-contamination</em> of sequences. For instance, predicting a sequence <code>S2</code> from an unrelated sequence <code>S1</code> becomes nearly impossible if there is a significant difference in their subject matter.</p>
+<div class="sidenotes" role="note"><p><sup id="fn1"><a href="#fnref1" aria-label="Back to reference 1">1</a></sup>&nbsp;An orthogonal approach involves training with a short context but performing inference on a long-context. Packing techniques can still be beneficial during inference.</p></div><p>Long contexts introduce several challenges: identifying data that inherently requires long contexts (such as books, podcasts, and videos) and efficiently handling smaller context data. Simply concatenating these documents and feeding them into an autoregressive transformer can lead to <em>cross-contamination</em> of sequences. For instance, predicting a sequence <code>S2</code> from an unrelated sequence <code>S1</code> becomes nearly impossible if there is a significant difference in their subject matter.</p>
 <p>The same issue arises during inference. If we dynamically batch tokens from different users, efficiency can be improved by grouping shorter conversations in the same batch. The solution to both of these issues is a technique called <em>packing</em>.</p>
 <section id="packing" class="level1 page-columns page-full">
 <h2>Packing</h2>
@@ -75,17 +75,17 @@
 </section>
 <section id="dealing-with-cross-contamination" class="level2">
 <h3 class="anchored" data-anchor-id="dealing-with-cross-contamination">Dealing with Cross Contamination</h3>
-<p>To prevent cross-contamination when packing sequences, it is crucial to update both the positional information and the attention masks, not just concatenating the sequences. This ensures that the attention mechanism is still valid.</p>
+<p>To prevent cross-contamination when packing sequences, it is crucial to update both the positional information and the attention masks, rather than just concatenating the sequences. This ensures that the attention mechanism is still valid.</p>
 <section id="update-positional-information" class="level3">
 <h4 class="anchored" data-anchor-id="update-positional-information">Update Positional Information</h4>
-<p>When using absolute positional encodings (or ALiBi, or absolute encodings), we need to reset the positional encoding index at the start of each new sample within the packed sequence. This reset ensures that each sequence retains its positional context, which is essential for the model’s accuracy.</p>
+<p>When using absolute positional encodings (or ALiBi), we need to reset the positional encoding index at the start of each new sample within the packed sequence. This reset ensures that each sequence retains its positional context, which is essential for the model’s accuracy.</p>
 <div class="quarto-figure quarto-figure-center">
 <figure class="figure">
 <p><img loading="lazy" decoding="async" src="packed_positional_encoding.png" class="img-fluid figure-img"></p>
 <figcaption>Packed positional encodings.</figcaption>
 </figure>
 </div>
-<p>For RoPE, you would have to do a similar rest.</p>
+<p>For RoPE, you would have to do a similar reset.</p>
 </section>
 <section id="update-the-attention-mask" class="level3">
 <h4 class="anchored" data-anchor-id="update-the-attention-mask">Update the Attention Mask</h4>
@@ -96,7 +96,7 @@
 <figcaption>A packed attention mask.</figcaption>
 </figure>
 </div>
-<p>This might be the most intrusive part to the codebase - it will require actually calculating a distinct attention mask per batch where we otherwise can simply have the standard diagonal created once for the whole batch. This is probably the deal-breaker for most codebases, since you need to implement it effectively otherwise flash attention will not work, you increase mask memory consumption, etc.</p>
+<p>This might be the most intrusive part to the codebase - it will require actually calculating a distinct attention mask per batch where we otherwise can simply have the standard diagonal created once for the whole batch. This is probably the deal-breaker for most codebases, since you need to implement it effectively otherwise FlashAttention will not work, you increase mask memory consumption, etc.</p>
 </section>
 <section id="thats-it" class="level3">
 <h4 class="anchored" data-anchor-id="thats-it">That’s it!</h4>
@@ -107,7 +107,7 @@
 </section>
 <section id="can-we-ignore-cross-contamination" class="level2 page-columns page-full">
 <h3 class="anchored" data-anchor-id="can-we-ignore-cross-contamination">Can we Ignore Cross Contamination?</h3>
-<p>From personal experience, there is little support for packing in public codebases, often justified by the assumption that the data is not too correlated. That could be true, but it is a strong assumption to make. Interestingly, the approach in <a href="https://arxiv.org/abs/2312.17296">Structured Packing in LLM Training Improves Long Context Utilization</a> essentially ignores proper masking to <strong>benefit</strong> long-context learning. However, the models are small scale and the data is not inherently long context.</p>
+<p>From personal experience, there is little support for packing in public codebases, often justified by the assumption that the data is not too correlated. That could be true, but it is a strong assumption to make. Interestingly, the approach in <a href="https://arxiv.org/abs/2312.17296">Structured Packing in LLM Training Improves Long Context Utilization</a> essentially ignores proper masking to <strong>benefit</strong> long-context learning. However, the models are small-scale and the data is not inherently long-context.</p>
 <p>Given that t5x does have a proper packing implementation<a href="#fn7" class="footnote-ref" id="fnref7" role="doc-noteref"><sup>7</sup></a>, I would bet that Google did some internal checks to see if it helps or not. You can choose to ignore it, but you probably don’t want to risk it at the frontier level where your infra is optimized anyway.</p>
 
 

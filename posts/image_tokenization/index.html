@@ -17,13 +17,13 @@
 <main id="quarto-document-content">
 <details class="contents"><summary>On this page</summary><ul>
   <li><a href="#vector-quantization-the-best-we-can-do-so-far" id="toc-vector-quantization-the-best-we-can-do-so-far" class="nav-link active" data-scroll-target="#vector-quantization-the-best-we-can-do-so-far">Vector Quantization: the best we can do (so far)</a></li>
-  <li><a href="#on-the-issue-of-compressability" id="toc-on-the-issue-of-compressability" class="nav-link" data-scroll-target="#on-the-issue-of-compressability">On the Issue of Compressability</a></li>
+  <li><a href="#on-the-issue-of-compressability" id="toc-on-the-issue-of-compressability" class="nav-link" data-scroll-target="#on-the-issue-of-compressability">On the Issue of Compressibility</a></li>
   </ul></details>
-<p>Meta recently released Chameleon, an early-fusion multimodal model both ingesting and producing text and image tokens. Early-fusion is only possible by having a discrete representation of both text and images<a href="#fn1" class="footnote-ref" id="fnref1" role="doc-noteref"><sup>1</sup></a>. Text is easy, we can use a byte-pair encoder to chunk up text and get both byte level characters as subwords in discrete form.</p>
-<div class="sidenotes" role="note"><p><sup id="fn1"><a href="#fnref1" aria-label="Back to reference 1">1</a></sup>&nbsp;define early fusion better</p></div><p>How do we get a discrete representation of images? One approach is called <em>image tokenization</em>, and it is gaining a lot of traction recently. In this post we will be discussing a series of papers released since 2021 on image tokenization and how image tokenization is incorporated into multimodal models such as PaliGemma, ….</p>
+<p>Meta recently released Chameleon, an early-fusion multimodal model both ingesting and producing text and image tokens. Early-fusion is only possible by having a discrete representation of both text and images<a href="#fn1" class="footnote-ref" id="fnref1" role="doc-noteref"><sup>1</sup></a>. Text is easy, we can use a byte-pair encoder to chunk up text and get both byte-level characters and subwords in discrete form.</p>
+<div class="sidenotes" role="note"><p><sup id="fn1"><a href="#fnref1" aria-label="Back to reference 1">1</a></sup>&nbsp;define early fusion better</p></div><p>How do we get a discrete representation of images? One approach is called <em>image tokenization</em>, and it is gaining a lot of traction recently. In this post we will be discussing a series of papers released since 2021 on image tokenization and how image tokenization is incorporated into multimodal models such as PaliGemma.</p>
 <section id="vector-quantization-the-best-we-can-do-so-far" class="level1 page-columns page-full">
 <h2>Vector Quantization: the best we can do (so far)</h2>
-<p>We will be focusing only on the vector-quantized variational autoencoder (VQ-VAE) and its Generative Adversarial network (VQ-GAN) extension for image tokenization. As far as I’ve seen, these are the only approaches that seem to work in practice. In this framework, we have a <em>codebook</em> of fixed size, with <span class="math inline">\(K\)</span> entries each of size <span class="math inline">\(D\)</span><a href="#fn2" class="footnote-ref" id="fnref2" role="doc-noteref"><sup>2</sup></a>.</p>
+<p>We will be focusing only on the vector-quantized variational autoencoder (VQ-VAE) and its generative adversarial network (VQ-GAN) extension for image tokenization. As far as I’ve seen, these are the only approaches that seem to work in practice. In this framework, we have a <em>codebook</em> of fixed size, with <span class="math inline">\(K\)</span> entries each of size <span class="math inline">\(D\)</span><a href="#fn2" class="footnote-ref" id="fnref2" role="doc-noteref"><sup>2</sup></a>.</p>
 <div class="sidenotes" role="note"><div class="quarto-figure quarto-figure-center"><sup id="fn2"><a href="#fnref2" aria-label="Back to reference 2">2</a></sup>&nbsp;
 <figure class="figure">
 <p><img loading="lazy" decoding="async" src="codebook.png" class="img-fluid figure-img" style="width:65.0%"></p>
@@ -32,21 +32,21 @@
 </div>
 </div><p>To compress an image of my cat (<span class="math inline">\(H \times W\)</span> in size) into a discrete sequence of <span class="math inline">\(N\)</span> tokens, we first forward it through the encoder of the VQ-GAN. The encoder has a downsampling ratio <span class="math inline">\(f\)</span>, meaning the resulting bottleneck features will be of size <span class="math inline">\(\frac{H}{f} \times \frac{W}{f} \times D\)</span>.</p>
 <p><img loading="lazy" decoding="async" src="bottleneck_features.png" class="img-fluid"></p>
-<p>There is no constraint in place to force the top-left feature vector to be related to the top-left of the input image, but given patchifying in transformers and receptive fields in convolutional neural networks (CNNs), it is highly likely to be the case. Either architecture is fine for the VQ-GAN, but I think typically the CNN is given preferrence given its inductive biases for images.</p>
-<p>Next, each of the feature vectors in this grid of size <span class="math inline">\(D\)</span> will be replaced with its nearest code point in the code book. This is the quantization step!</p>
+<p>There is no constraint in place to force the top-left feature vector to be related to the top-left of the input image, but given patchifying in transformers and receptive fields in convolutional neural networks (CNNs), it is highly likely to be the case. Either architecture is fine for the VQ-GAN, but I think typically the CNN is given preference given its inductive biases for images.</p>
+<p>Next, each of the feature vectors in this grid of size <span class="math inline">\(D\)</span> will be replaced with its nearest code point in the codebook. This is the quantization step!</p>
 <p><img loading="lazy" decoding="async" src="quantization.png" class="img-fluid"></p>
-<p>Ofcourse, what we have right now is just a set of feature vectors from our codebook. We can also ‘unroll’ these and add the codebook index of each feature vector alongside it. What we get out of this, is simply a sequence of indices that ‘represent’ one image! So the tokenization is complete.</p>
+<p>Of course, what we have right now is just a set of feature vectors from our codebook. We can also ‘unroll’ these and add the codebook index of each feature vector alongside it. What we get out of this is simply a sequence of indices that ‘represent’ one image! So the tokenization is complete.</p>
 <p><img loading="lazy" decoding="async" src="feature_vector_index.png" class="img-fluid"></p>
 <p>With this encoder/tokenizer, we can train an autoregressive transformer model to predict the next token and (hopefully) learn the underlying distribution represented by these token indices. However, to synthesize images, we will need to know the reverse process. That is, we need the decoder. We take a sequence of predicted tokens, look these tokens up in the codebook, reshape it to the required bottleneck size and forward it through the decoder:</p>
 <p><img loading="lazy" decoding="async" src="decoding.png" class="img-fluid"></p>
 <p>This whole process is dependent on the VQ-GAN having a low reconstruction error, otherwise our generations won’t be faithful and will contain artefacts.</p>
 </section>
 <section id="on-the-issue-of-compressability" class="level1">
-<h2>On the Issue of Compressability</h2>
+<h2>On the Issue of Compressibility</h2>
 <ul>
 <li>https://x.com/davidad/status/1801979788539875462</li>
 </ul>
-<p>These <span class="math inline">\(N\)</span> tokens do not have to conform to some spatial location. For example, token 1 is not directly mapped from the top-left of the image. Typically, the mapping is performed by an encoder-decoder model that learned to compress the image in it’s bottleneck.</p>
+<p>These <span class="math inline">\(N\)</span> tokens do not have to conform to some spatial location. For example, token 1 is not directly mapped from the top-left of the image. Typically, the mapping is performed by an encoder-decoder model that learned to compress the image in its bottleneck.</p>
 
 
 </section>

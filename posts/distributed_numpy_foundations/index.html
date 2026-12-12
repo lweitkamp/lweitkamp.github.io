@@ -33,20 +33,20 @@
 <section id="communication-backends" class="level2 page-columns page-full" data-number="1">
 <h2 data-number="1" class="anchored" data-anchor-id="communication-backends"><span class="header-section-number">1</span> Communication Backends</h2>
 <p>We will get inspired by looking at how PyTorch does distributed computing. PyTorch has three options available for this, and calls these <em>communication backends</em>. They are described in detail in the docs<a href="#fn2" class="footnote-ref" id="fnref2" role="doc-noteref"><sup>2</sup></a>:</p>
-<div class="sidenotes" role="note"><p><sup id="fn2"><a href="#fnref2" aria-label="Back to reference 2">2</a></sup>&nbsp;<a href="https://pytorch.org/docs/stable/distributed.html#backends" class="uri">Pytorch Distributed Backend (docs)</a></p></div><ol type="1">
-<li>Gloo<a href="#fn3" class="footnote-ref" id="fnref3" role="doc-noteref"><sup>3</sup></a>, created by Meta which implements various communication primitives specifically targeted at deep learning. It implements a lot of communication primitives for the CPU and the most important ones for the GPU too. Nice! But i’d rather use something that is <code>pip</code> installable.</li>
-<li>MPI, the standard interface for message passing. This has most of the communication primitives available (and no doubt Gloo is designed with this standard in mind). We have a selection of python packages available, most notably <code>mpi4py</code>.</li>
-<li>NCCL<a href="#fn4" class="footnote-ref" id="fnref4" role="doc-noteref"><sup>4</sup></a>, Nvidia’s communication library targeted towards for CUDA framework. Interesting, but we are not working on the GPU here.</li>
+<div class="sidenotes" role="note"><p><sup id="fn2"><a href="#fnref2" aria-label="Back to reference 2">2</a></sup>&nbsp;<a href="https://pytorch.org/docs/stable/distributed.html#backends" class="uri">PyTorch Distributed Backend (docs)</a></p></div><ol type="1">
+<li>Gloo<a href="#fn3" class="footnote-ref" id="fnref3" role="doc-noteref"><sup>3</sup></a>, created by Meta which implements various communication primitives specifically targeted at deep learning. It implements a lot of communication primitives for the CPU and the most important ones for the GPU too. Nice! But I’d rather use something that is <code>pip</code> installable.</li>
+<li>MPI, the standard interface for message passing. This has most of the communication primitives available (and no doubt Gloo is designed with this standard in mind). We have a selection of Python packages available, most notably <code>mpi4py</code>.</li>
+<li>NCCL<a href="#fn4" class="footnote-ref" id="fnref4" role="doc-noteref"><sup>4</sup></a>, NVIDIA’s communication library targeted at the CUDA framework. Interesting, but we are not working on the GPU here.</li>
 </ol>
-<div class="sidenotes" role="note"><p><sup id="fn3"><a href="#fnref3" aria-label="Back to reference 3">3</a></sup>&nbsp;<a href="https://github.com/facebookincubator/gloo" class="uri">https://github.com/facebookincubator/gloo</a>. Note that they advice you to use Gloo only for CPUs.</p><p><sup id="fn4"><a href="#fnref4" aria-label="Back to reference 4">4</a></sup>&nbsp;<a href="https://developer.nvidia.com/nccl" class="uri">https://developer.nvidia.com/nccl</a></p></div><p>MPI it is! This solves issue (1). Now let’s look a bit at MPI and see how we can communicate data to solve issue (2).</p>
+<div class="sidenotes" role="note"><p><sup id="fn3"><a href="#fnref3" aria-label="Back to reference 3">3</a></sup>&nbsp;<a href="https://github.com/facebookincubator/gloo" class="uri">https://github.com/facebookincubator/gloo</a>. Note that they advise you to use Gloo only for CPUs.</p><p><sup id="fn4"><a href="#fnref4" aria-label="Back to reference 4">4</a></sup>&nbsp;<a href="https://developer.nvidia.com/nccl" class="uri">https://developer.nvidia.com/nccl</a></p></div><p>MPI it is! This solves issue (1). Now let’s look a bit at MPI and see how we can communicate data to solve issue (2).</p>
 </section>
 <section id="introduction-to-mpi" class="level2" data-number="2">
 <h2 data-number="2" class="anchored" data-anchor-id="introduction-to-mpi"><span class="header-section-number">2</span> Introduction to MPI</h2>
-<p>MPI, the <em>message passing interface</em>, is a standard for message passing on parallel architectures. As such, it specifies a range of protocols to communicate between processes but does not describe the underlying algorithms to do so. We will use the <code>mpi4py</code> python package that implements the major message passing protocols.</p>
+<p>MPI, the <em>message passing interface</em>, is a standard for message passing on parallel architectures. As such, it specifies a range of protocols to communicate between processes but does not describe the underlying algorithms to do so. We will use the <code>mpi4py</code> Python package that implements the major message passing protocols.</p>
 </section>
 <section id="adding-numpy-in-the-mix" class="level2 page-columns page-full" data-number="3">
 <h2 data-number="3" class="anchored" data-anchor-id="adding-numpy-in-the-mix"><span class="header-section-number">3</span> Adding NumPy in the Mix</h2>
-<p>The <code>mpi4py</code> library comes with support for NumPy arrays with some caveats. Documentation is a bit sparse, but in most cases you can just go with the capitalized version: <code>All_reduce</code>, <code>Scatter</code>, …, etc. We also don’t need all the ops, but we will need is support for the following<a href="#fn5" class="footnote-ref" id="fnref5" role="doc-noteref"><sup>5</sup></a> operations:</p>
+<p>The <code>mpi4py</code> library comes with support for NumPy arrays with some caveats. Documentation is a bit sparse, but in most cases you can just go with the capitalized version: <code>All_reduce</code>, <code>Scatter</code>, …, etc. We also don’t need all the ops, but we will need support for the following<a href="#fn5" class="footnote-ref" id="fnref5" role="doc-noteref"><sup>5</sup></a> operations:</p>
 <div class="sidenotes" role="note"><p><sup id="fn5"><a href="#fnref5" aria-label="Back to reference 5">5</a></sup>&nbsp;This list is compiled from a crawl of the <a href="https://github.com/NVIDIA/Megatron-LM">Megatron-LM</a> and <a href="https://github.com/zhuohan123/terapipe">TeraPipe</a> codebases.</p></div><ul>
 <li><code>all_reduce</code></li>
 <li><code>all_gather</code></li>
@@ -107,7 +107,7 @@
 </section>
 <section id="scatter" class="level3" data-number="3.3">
 <h3 data-number="3.3" class="anchored" data-anchor-id="scatter"><span class="header-section-number">3.3</span> Scatter</h3>
-<p>I’m mainly adding scatter as a way to start with a single model weight and split that along several processes. In that sense, we take a source tensor, split it along an axis and send it to the destination tensor - each process will have each own destination tensor. Here we need to know the world size and we request it with the <code>world_size()</code> function:</p>
+<p>I’m mainly adding scatter as a way to start with a single model weight and split that along several processes. In that sense, we take a source tensor, split it along an axis and send it to the destination tensor - each process will have its own destination tensor. Here we need to know the world size and we request it with the <code>world_size()</code> function:</p>
 <div class="sourceCode" id="cb4"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> <span class="syn-call">scatter</span>(</span>
 <span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a>    <span class="syn-name">source_tensor</span>: <span class="syn-ns">np</span>.<span class="syn-attr">ndarray</span>,</span>
 <span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a>    <span class="syn-name">destination_tensor</span>: <span class="syn-ns">np</span>.<span class="syn-attr">ndarray</span>,</span>
@@ -134,11 +134,11 @@
 <div class="quarto-figure quarto-figure-center">
 <figure class="figure">
 <p><img loading="lazy" decoding="async" src="images/all_gather.svg" class="img-fluid quarto-figure quarto-figure-center figure-img" width="543"></p>
-<figcaption>We scatter a tensor along the second dimension. When we subsequently all-gather the resulting tensors back, the values are in incorrect order.</figcaption>
+<figcaption>We scatter a tensor along the second dimension. When we subsequently all-gather the resulting tensors back, the values are in the incorrect order.</figcaption>
 </figure>
 </div>
 <p>The solution that I found for this is rather ugly and involves splitting the gathered results and reshaping appropriately, but it does work<a href="#fn6" class="footnote-ref" id="fnref6" role="doc-noteref"><sup>6</sup></a>.</p>
-<div class="sidenotes" role="note"><p><sup id="fn6"><a href="#fnref6" aria-label="Back to reference 6">6</a></sup>&nbsp;If you know there is a better way of dealing with this, please reach out!</p></div><p>What is all-gather typically used for? It’s used <em>at least</em> in Megatron-LM and Deepspeed style sequence parallelism.</p>
+<div class="sidenotes" role="note"><p><sup id="fn6"><a href="#fnref6" aria-label="Back to reference 6">6</a></sup>&nbsp;If you know there is a better way of dealing with this, please reach out!</p></div><p>What is all-gather typically used for? It’s used <em>at least</em> in Megatron-LM and DeepSpeed style sequence parallelism.</p>
 <div class="sourceCode" id="cb5"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> <span class="syn-call">all_gather</span>(</span>
 <span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a>    <span class="syn-name">source_tensor</span>: <span class="syn-ns">np</span>.<span class="syn-attr">ndarray</span>,</span>
 <span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a>    <span class="syn-name">destination_tensor</span>: <span class="syn-ns">np</span>.<span class="syn-attr">ndarray</span>,</span>
@@ -193,7 +193,7 @@
 </section>
 <section id="concluding" class="level2" data-number="4">
 <h2 data-number="4" class="anchored" data-anchor-id="concluding"><span class="header-section-number">4</span> Concluding</h2>
-<p>We’ve implemented the most commonly used communication operations available in well-known codebases. There are definitely some places that can be improved (<code>all_gather</code> and <code>reduce_scatter</code>) but for now everything is set-up to start working on the next post in this series: Megatron-LM style Tensor parallelism.</p>
+<p>We’ve implemented the most commonly used communication operations available in well-known codebases. There are definitely some places that can be improved (<code>all_gather</code> and <code>reduce_scatter</code>) but for now everything is set up to start working on the next post in this series: Megatron-LM style Tensor parallelism.</p>
 
 
 </section>

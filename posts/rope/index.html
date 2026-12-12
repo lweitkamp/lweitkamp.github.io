@@ -27,7 +27,7 @@
   </ul></details>
 <section id="a-simple-rotation" class="level1 page-columns page-full" data-number="1">
 <h2 data-number="1"><span class="header-section-number">1</span> A Simple Rotation</h2>
-<p>RoPE is a rotation of each token given it’s positional index <span class="math inline">\(m\)</span> multiplied by frequency <span class="math inline">\(\theta\)</span>. For the 2D case with vector <span class="math inline">\(x\)</span> at position <span class="math inline">\(m\)</span> vector, the following rotation is performed: <span class="math display">\[
+<p>RoPE is a rotation of each token given its positional index <span class="math inline">\(m\)</span> multiplied by frequency <span class="math inline">\(\theta\)</span>. For the 2D case with vector <span class="math inline">\(x\)</span> at position <span class="math inline">\(m\)</span> the following rotation is performed: <span class="math display">\[
 \text{RoPE}(x_m)
 = \left[ \begin{array}{cc} \cos m\theta &amp; -\sin m\theta  \\ \sin m\theta   &amp; \cos m\theta  \end{array} \right] \left[ \begin{array}{cc} x^1_m \\ x^2_m \end{array} \right]
 \]</span> We rotate both queries <span class="math inline">\(q_m\)</span> and keys <span class="math inline">\(k_n\)</span> in an attempt to add the relative distance between positions <span class="math inline">\(m\)</span> and <span class="math inline">\(n\)</span>.</p>
@@ -52,7 +52,7 @@
 </section>
 <section id="frequency-and-token-rotation" class="level1" data-number="2">
 <h2 data-number="2"><span class="header-section-number">2</span> Frequency and Token Rotation</h2>
-<p>The Frequency here governs how <strong>fast</strong> a token rotates. We start with very fast rotating dimensions and taper it off quickly to increasingly slower rotating dimensions.</p>
+<p>The frequency here governs how <strong>fast</strong> a token rotates. We start with very fast-rotating dimensions and taper it off quickly to increasingly slower-rotating dimensions.</p>
 <p>The following table represents the frequency at which several dimensions rotate if we use the Llama 2 70B config.</p>
 <div class="table-scroll" tabindex="0" role="region" aria-label="Scrollable table"><table class="table">
 <colgroup>
@@ -84,7 +84,7 @@
 </tr>
 </tbody>
 </table></div>
-<p>Earlier dimensions rotate much faster at high frequency values. Looking at the first dimension, it rotates at 6 steps per revolution - this would indicate a high dot product for <span class="math inline">\(n = m * 6\)</span> positions. I’m guessing the idea here is that it would transfer short-term information to the attention scores.</p>
+<p>Earlier dimensions rotate much faster at high-frequency values. Looking at the first dimension, it rotates at 6 steps per revolution - this would indicate a high dot product for <span class="math inline">\(n = m * 6\)</span> positions. I’m guessing the idea here is that it would transfer short-term information to the attention scores.</p>
 <p>Later dimensions, and actually it happens quite soon, rotate at much lower frequency values. These should probably encode long-context information. It is noticeable that most of the rotations are quite slow. The last dimension requires 50K steps for a full rotation, where Llama 2 only has a context length of 4K.</p>
 </section>
 <section id="decaying-effect-of-rope" class="level1" data-number="3">
@@ -93,7 +93,7 @@
 <blockquote class="blockquote">
 <p>This property coincides with the intuition that a pair of tokens with a long relative distance should have less connection.</p>
 </blockquote>
-<p>This is more or less what we intuited at the start of this post. But it is also a highly specific case: when are keys and queries ever <strong><em>that</em></strong> aligned? In Barbero et al’s analysis on RoPE they take a more typical approach: queries and keys that are Gaussian. The table below shows the effect of both constant and gaussian vectors on the attention scores:</p>
+<p>This is more or less what we intuited at the start of this post. But it is also a highly specific case: when are keys and queries ever <strong><em>that</em></strong> aligned? In Barbero et al.’s analysis on RoPE they take a more typical approach: queries and keys that are Gaussian. The table below shows the effect of both constant and Gaussian vectors on the attention scores:</p>
 <div class="table-scroll" tabindex="0" role="region" aria-label="Scrollable table"><table class="table">
 <colgroup>
 <col style="width: 49%">
@@ -112,8 +112,8 @@
 </tr>
 </tbody>
 </table></div>
-<p>We see that the log-term decay is not gauranted and in this case even absent. Barbero et al’s analysis continues and shows that the frequencies are used as follows:</p>
-<p><strong>Low Frequencies.</strong> Most of RoPE useage (for Gemma 7B) occurs at low, slow-rotating frequencies. Since the dot product is least impacted here (most keys and queries are thus far apart that the dot product is similar)</p>
+<p>We see that the long-term decay is not guaranteed and in this case even absent. Barbero et al.’s analysis continues and shows that the frequencies are used as follows:</p>
+<p><strong>Low Frequencies.</strong> Most of RoPE usage (for Gemma 7B) occurs at low, slow-rotating frequencies. Since the dot product is least impacted here (most keys and queries are thus far apart that the dot product is similar)</p>
 <p><strong>High frequencies.</strong></p>
 </section>
 <section id="improvements" class="level1" data-number="4">
